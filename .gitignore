@@ -1,0 +1,10 @@
+# Build natijalari
+[Bb]in/
+[Oo]bj/
+
+# IDE fayllari
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
