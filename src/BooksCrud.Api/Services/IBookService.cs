@@ -5,9 +5,9 @@ namespace BooksCrud.Api.Services;
 
 public interface IBookService
 {
-    Guid Add(BookCreateDto bookCreateDto);
-    List<BookGetDto> GetAll();
-    void Update(Guid bookId, BookUpdateDto bookUpdateDto);
-    BookGetDto GetById(Guid bookId);
-    void Delete(Guid bookId);
+    Task<long> PostAsync(BookCreateDto bookCreateDto);
+    Task DeleteAsync(long bookId);
+    Task PutAsync(long bookId, BookUpdateDto bookUpdateDto);
+    Task<BookGetDto> GetByIdAsync(long bookId);
+    Task<List<BookGetDto>> GetAllAsync();
 }

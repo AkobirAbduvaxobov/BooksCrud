@@ -1,103 +1,102 @@
 ﻿using BooksCrud.Api.Dtos;
 using BooksCrud.Api.Models;
-using System.Text.Json;
-using System.Xml.Linq;
+using BooksCrud.Api.Persistence.Repositories;
 
 namespace BooksCrud.Api.Services;
 
 public class BookService : IBookService
 {
-    private string FilePath;
-    private List<Book> Books;
+    private readonly IBookRepository _bookRepository;
 
-    public BookService()
+    public BookService(IBookRepository bookRepository)
     {
-        CreateFolderAndFile();
-        Books = GetFromFile();
+        _bookRepository = bookRepository;
     }
 
-    public Guid Add(BookCreateDto bookCreateDto)
+    public async Task DeleteAsync(long bookId)
     {
-        var book = new Book()
+        var book = await _bookRepository.GetByIdAsync(bookId);
+
+        if (book == null)
         {
-            BookId = Guid.NewGuid(),
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow,
-            Price = bookCreateDto.Price,
-            Year = bookCreateDto.Year,
-            Title = bookCreateDto.Title,
-            Author = bookCreateDto.Author
-        };
+            throw new Exception($"Book with id : {bookId} not found to delete");
+        }
 
-        Books.Add(book);
-        Save();
-        return book.BookId;
+        await _bookRepository.DeleteAsync(book);
     }
 
-    public List<BookGetDto> GetAll()
+    public async Task<List<BookGetDto>> GetAllAsync()
     {
-        var dtos = Books.Select(b => new BookGetDto()
+        var books = await _bookRepository.GetAllAsync();
+
+        var dtos = books.Select(b => new BookGetDto()
         {
             BookId = b.BookId,
             Author = b.Author,
             Price = b.Price,
-            Title = b.Title,
+            Year = b.Year,
             CreatedAt = b.CreatedAt.AddHours(5),
             UpdatedAt = b.UpdatedAt.AddHours(5),
-            Year = b.Year
+            Title = b.Title
         }).ToList();
 
         return dtos;
     }
 
-
-    private void CreateFolderAndFile()
+    public async Task<BookGetDto> GetByIdAsync(long bookId)
     {
-        var dP = Path.Combine(Directory.GetCurrentDirectory(), "Data");
-        if(!Directory.Exists(dP))
+        var book = await _bookRepository.GetByIdAsync(bookId);
+
+        if (book == null)
         {
-            Directory.CreateDirectory(dP);
+            throw new Exception($"Book with id : {bookId} not found");
         }
 
-        FilePath = Path.Combine(dP, "Books.json");
-        if(!File.Exists(FilePath))
+        var dto = new BookGetDto()
         {
-            var stream = File.Create(FilePath);
-            stream.Close();
-        }
+            BookId = book.BookId,
+            Author = book.Author,
+            Price = book.Price,
+            Year = book.Year,
+            CreatedAt = book.CreatedAt.AddHours(5),
+            UpdatedAt = book.UpdatedAt.AddHours(5),
+            Title = book.Title
+        };
+
+        return dto;
     }
 
-    private void Save()
+    public async Task<long> PostAsync(BookCreateDto bookCreateDto)
     {
-        var json = JsonSerializer.Serialize(Books);
-        File.WriteAllText(FilePath, json);
-    }
-
-    private List<Book> GetFromFile()
-    {
-        var json = File.ReadAllText(FilePath);
-
-        if(string.IsNullOrWhiteSpace(json))
+        var book = new Book()
         {
-            return new List<Book>();
+            Title = bookCreateDto.Title,
+            Price = bookCreateDto.Price,
+            Year = bookCreateDto.Year,
+            Author = bookCreateDto.Author,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        };
+
+        var id = await _bookRepository.AddAsync(book);
+        return id;
+    }
+
+    public async Task PutAsync(long bookId, BookUpdateDto bookUpdateDto)
+    {
+        var book = await _bookRepository.GetByIdAsync(bookId);
+
+        if (book == null)
+        {
+            throw new Exception($"Book with id : {bookId} not found to update");
         }
 
-        var books = JsonSerializer.Deserialize<List<Book>>(json);
-        return books;
-    }
+        book.Author = bookUpdateDto.Author;
+        book.Year = bookUpdateDto.Year;
+        book.Price = bookUpdateDto.Price;
+        book.Title = bookUpdateDto.Title;
+        book.UpdatedAt = DateTime.UtcNow;
 
-    public void Update(Guid bookId, BookUpdateDto bookUpdateDto)
-    {
-        throw new NotImplementedException();
-    }
-
-    public BookGetDto GetById(Guid bookId)
-    {
-        throw new NotImplementedException();
-    }
-
-    public void Delete(Guid bookId)
-    {
-        throw new NotImplementedException();
+        await _bookRepository.UpdateAsync(book);
     }
 }

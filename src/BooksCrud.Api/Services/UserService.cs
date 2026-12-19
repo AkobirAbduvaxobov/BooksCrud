@@ -1,0 +1,6 @@
+﻿namespace BooksCrud.Api.Services;
+
+public class UserService : IUserService
+{
+
+}

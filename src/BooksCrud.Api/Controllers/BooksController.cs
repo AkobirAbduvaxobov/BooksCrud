@@ -9,22 +9,42 @@ namespace BooksCrud.Api.Controllers;
 [ApiController]
 public class BooksController : ControllerBase
 {
-    private IBookService BookService;
-    public BooksController()
+    private readonly IBookService _bookService;
+
+    public BooksController(IBookService bookService)
     {
-        BookService = new BookService();
+        _bookService = bookService;
     }
 
-
     [HttpPost]
-    public Guid Add(BookCreateDto book)
+    public async Task<long> Add(BookCreateDto book)
     {
-        return BookService.Add(book);
+        return await _bookService.PostAsync(book);
     }
 
     [HttpGet]
-    public List<BookGetDto> GetAll()
+    public async Task<List<BookGetDto>> GetAll()
     {
-        return BookService.GetAll();
+        return await _bookService.GetAllAsync();
     }
+
+    [HttpGet("{bookId:long}")]
+    public async Task<BookGetDto> GetById(long bookId)
+    {
+        return await _bookService.GetByIdAsync(bookId);
+    }
+
+    [HttpDelete]
+    public async Task Delete(long bookId)
+    {
+        await _bookService.DeleteAsync(bookId);
+    }
+
+    [HttpPut]
+    public async Task Update(long bookId, BookUpdateDto bookUpdateDto)
+    {
+        await _bookService.PutAsync(bookId, bookUpdateDto);
+    }
+
+
 }
